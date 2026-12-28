@@ -4,7 +4,7 @@ Dreamine.Hybrid.Wpf - WPF + BlazorWebView(WebView2) 하이브리드 호스팅 �
 \details 아키텍처/설치/퀵스타트/컴포넌트 레퍼런스/진단 포인트를 정리합니다.
 \author Dreamine
 \date 2026-02-23
-\version 1.0.0
+\version 1.0.4
 -->
 
 # Dreamine.Hybrid.Wpf
@@ -18,10 +18,10 @@ Dreamine.Hybrid.Wpf - WPF + BlazorWebView(WebView2) 하이브리드 호스팅 �
 [![WPF](https://img.shields.io/badge/WPF-Windows-0078D4)](https://learn.microsoft.com/dotnet/desktop/wpf/)
 [![NuGet](https://img.shields.io/nuget/v/Dreamine.Hybrid.Wpf.svg)](https://www.nuget.org/packages/Dreamine.Hybrid.Wpf)
 [![Downloads](https://img.shields.io/nuget/dt/Dreamine.Hybrid.Wpf.svg)](https://www.nuget.org/packages/Dreamine.Hybrid.Wpf)
-[![문서](https://img.shields.io/badge/문서-dreamine.kr-2596BE)](https://dreamine.kr)
-[![가이드](https://img.shields.io/badge/가이드-dreamine.kr-2596BE)](https://dreamine.kr)
-[![플레이그라운드](https://img.shields.io/badge/플레이그라운드-dreamine.kr-6F42C1)](https://dreamine.kr)
-[![도서](https://img.shields.io/badge/도서-실전_MVVM_아키텍처-black)](https://dreamine.kr)
+[![문서](https://img.shields.io/badge/%EB%AC%B8%EC%84%9C-dreamine.kr-2596BE)](https://dreamine.kr/libraries)
+[![가이드](https://img.shields.io/badge/%EA%B0%80%EC%9D%B4%EB%93%9C-dreamine.kr-2596BE)](https://dreamine.kr/guide)
+[![플레이그라운드](https://img.shields.io/badge/%ED%94%8C%EB%A0%88%EC%9D%B4%EA%B7%B8%EB%9D%BC%EC%9A%B4%EB%93%9C-dreamine.kr-6F42C1)](https://dreamine.kr/playground)
+[![도서](https://img.shields.io/badge/%EB%8F%84%EC%84%9C-%EB%AC%B4%EB%84%88%EC%A7%80%EC%A7%80_%EC%95%8A%EB%8A%94_%EA%B5%AC%EC%A1%B0%EB%A5%BC_%EB%A7%8C%EB%93%9C%EB%8A%94_%EB%B2%95-black)](https://bookk.co.kr/bookStore/69c0f1b41461ec1ae849a0f6)
 
 **WPF 애플리케이션 안에 Blazor UI를 임베드**하기 위한  
 **BlazorWebView(WebView2) 기반 하이브리드 호스팅 레이어**입니다.  
@@ -30,6 +30,45 @@ Dreamine 아키텍처의 "WPF Shell + Blazor 화면" 조합을 **명시적(Expli
 [➡️ English Version](README.md)
 
 ---
+
+## 1.0.4 설치 및 빠른 시작
+
+이 브랜치의 대상은 net8.0-windows7.0입니다. Windows 데스크톱 앱에서 WPF를 켜세요. Windows 전용 패키지입니다.
+
+패키지 원본에서 아래 버전이 제공되는지 먼저 확인하세요. 공개 전에는 해당 버전을 포함한 로컬 피드를 사용합니다. 공개 버전은 상단 NuGet 배지에서 확인할 수 있습니다.
+
+```sh
+dotnet add package Dreamine.Hybrid.Wpf --version 1.0.4
+```
+
+### 예제
+
+```csharp
+using Dreamine.Hybrid.Wpf.Hosting;
+using Microsoft.Extensions.Hosting;
+using System.Windows;
+
+internal static class Startup
+{
+    internal static void Run(IHost host) =>
+        DreamineWpfHostExtensions.RunDreamineWpfApp<Application>(host);
+}
+```
+
+```mermaid
+flowchart LR
+    Desktop --> WpfHost --> Hybrid
+```
+
+### 업그레이드와 변경 사항
+
+시작 오류와 정리 오류를 함께 전달합니다. 데스크톱 호스트가 앱 리소스를 관리합니다. 시작과 UI 활성화는 WPF 디스패처에서 수행합니다.
+
+기존 공개 멤버를 제거하지 않았습니다. 이전 버전에서 올릴 때 아래 사항을 확인하세요.
+
+### 문제 해결
+
+호스트 시작에 실패하면 내부 예외와 WebView2 환경을 확인하세요. Windows 프로젝트에서 UseWPF를 켜고 앱 구성 지점에서 이 메서드를 한 번 실행하세요.
 
 ## Screenshots
 
@@ -67,7 +106,7 @@ Dreamine 아키텍처의 "WPF Shell + Blazor 화면" 조합을 **명시적(Expli
 
 ## 요구사항
 
-- **.NET**: `net8.0-windows`
+- **.NET**: `net8.0-windows7.0`
 - **WPF**: 사용 (`<UseWPF>true</UseWPF>`)
 - **패키지**:
   - `Microsoft.AspNetCore.Components.WebView.Wpf` 8.x

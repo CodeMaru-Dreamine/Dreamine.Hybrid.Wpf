@@ -67,31 +67,63 @@ namespace Dreamine.Hybrid.Wpf.Hosting
                 throw new ArgumentNullException(nameof(host));
             }
 
-            ConfigureWpfRendering();
-            host.StartAsync().GetAwaiter().GetResult();
-
-            TApplication app = new();
-
-            if (app is IDreamineServiceProviderAware hostAwareApplication)
-            {
-                hostAwareApplication.SetServiceProvider(host.Services);
-            }
-
+            bool started = false;
+            Exception? failure = null;
             try
             {
+                ConfigureWpfRendering();
+                host.StartAsync().GetAwaiter().GetResult();
+                started = true;
+
+                TApplication app = new();
+                if (app is IDreamineServiceProviderAware hostAwareApplication)
+                {
+                    hostAwareApplication.SetServiceProvider(host.Services);
+                }
                 app.Run();
+            }
+            catch (Exception error)
+            {
+                failure = error;
+                throw;
             }
             finally
             {
                 try
                 {
-                    using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(10));
-                    host.StopAsync(cts.Token).GetAwaiter().GetResult();
+                    if (started)
+                        CleanUp(() => Stop(host), "Dreamine.Wpf.Stop", ref failure);
                 }
                 finally
                 {
-                    host.Dispose();
+                    CleanUp(host.Dispose, "Dreamine.Wpf.Dispose", ref failure);
                 }
+            }
+        }
+
+        private static void Stop(IHost host)
+        {
+            using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(10));
+            host.StopAsync(cts.Token).GetAwaiter().GetResult();
+        }
+
+        // Preserve the original exception and stack. A cleanup failure is primary only
+        // when startup, the message loop and all earlier cleanup operations succeeded.
+        private static void CleanUp(Action action, string key, ref Exception? primary)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception error)
+            {
+                if (primary is null)
+                {
+                    primary = error;
+                    throw;
+                }
+
+                primary.Data[key] = error;
             }
         }
 
