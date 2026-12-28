@@ -9,6 +9,9 @@ namespace Dreamine.Hybrid.Wpf.Tests;
 /// <summary>Tests ownership transfer and exception ordering at the WPF boundary.</summary>
 public sealed class WpfHostExitTests
 {
+    private static readonly string[] FailedStartCalls = { "start", "dispose" };
+    private static readonly string[] FailedInjectionCalls = { "start", "inject", "stop", "dispose" };
+
     /// <summary>A null host fails before startup.</summary>
     [Fact]
     public void RequiresHost()
@@ -28,7 +31,7 @@ public sealed class WpfHostExitTests
         var host = new TestHost { StartFails = true, DisposeFails = disposeFails };
         var error = Assert.Throws<InvalidOperationException>(() => host.RunDreamineWpfApp<Application>());
         Assert.Same(host.Failure, error);
-        Assert.Equal(new[] { "start", "dispose" }, host.Calls);
+        Assert.Equal(FailedStartCalls, host.Calls);
         if (disposeFails)
             Assert.Same(host.Disposal, error.Data["Dreamine.Wpf.Dispose"]);
     }
@@ -50,7 +53,7 @@ public sealed class WpfHostExitTests
                     Assert.Same(host.Failure, error);
                     Assert.Same(host.Stopping, error.Data["Dreamine.Wpf.Stop"]);
                     Assert.Same(host.Disposal, error.Data["Dreamine.Wpf.Dispose"]);
-                    Assert.Equal(new[] { "start", "inject", "stop", "dispose" }, host.Calls);
+                    Assert.Equal(FailedInjectionCalls, host.Calls);
                 }
                 finally
                 {
