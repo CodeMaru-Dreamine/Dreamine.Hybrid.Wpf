@@ -427,6 +427,38 @@ public sealed class HybridStartupTests(HybridDispatcher windows)
         Assert.Equal(1, probe.Disposals);
     }
 
+    /// <summary>Once acquired, an expired graceful shutdown deadline cannot leave the server owned.</summary>
+    [Fact]
+    public async Task ExpiredShutdownStillDisposesTheAcquiredServer()
+    {
+        using var root = new ServiceCollection().BuildServiceProvider();
+        using var time = new CancellationTokenSource(TimeSpan.FromSeconds(35));
+        OwnedResource? probe = null;
+        var options = new DreamineBlazorServerHostOptions
+        {
+            Host = IPAddress.Loopback.ToString(),
+            Port = 0,
+            ConfigureServices = s => s.AddSingleton(_ => new OwnedResource()),
+            ConfigurePipeline = app => probe = app.Services.GetRequiredService<OwnedResource>()
+        };
+        var host = new DreamineBlazorServerHostedService<Root>(root, new InMemoryHybridMessageBus(), options);
+        try
+        {
+            await host.StartAsync(time.Token);
+            Assert.NotNull(probe);
+            var expired = new CancellationToken(canceled: true);
+            var result = await Record.ExceptionAsync(() => host.StopAsync(expired).WaitAsync(time.Token));
+            Assert.Equal(1, probe.Disposals);
+            if (result is not null)
+                Assert.IsAssignableFrom<OperationCanceledException>(result.GetBaseException());
+        }
+        finally
+        {
+            await host.StopAsync(CancellationToken.None);
+        }
+        Assert.Equal(1, probe.Disposals);
+    }
+
     private sealed class FailingResource(Exception failure) : IAsyncDisposable
     {
         public ValueTask DisposeAsync() => ValueTask.FromException(failure);

@@ -13,6 +13,7 @@ namespace Dreamine.Hybrid.Wpf.Tests;
 [Collection(nameof(HybridWindowsCollection))]
 public sealed class EmbeddedBrowserTests(HybridDispatcher windows)
 {
+    private static readonly string[] CachePartitions = { "User", "Admin" };
     private const string LowResources = "DREAMINE_WEBVIEW2_LOW_RESOURCE_MODE";
 
     /// <summary>Checks the runtime cache location and opt-in browser switches without navigating.</summary>
@@ -38,7 +39,7 @@ public sealed class EmbeddedBrowserTests(HybridDispatcher windows)
                 var folder = settings.UserDataFolder;
                 Assert.True(Directory.Exists(folder));
                 Assert.Equal(root, Path.GetDirectoryName(folder));
-                Assert.Contains(Path.GetFileName(folder), new[] { "User", "Admin" });
+                Assert.Contains(Path.GetFileName(folder), CachePartitions);
                 if (expected)
                 {
                     Assert.Contains("--disable-gpu", settings.AdditionalBrowserArguments);

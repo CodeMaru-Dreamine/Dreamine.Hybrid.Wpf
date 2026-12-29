@@ -286,7 +286,7 @@ namespace Dreamine.Hybrid.Wpf.Hosting
         public async Task StopAsync(CancellationToken cancellationToken)
         {
             // With immediate ownership, even an expired shutdown token must reach disposal.
-            if (!await _transitions.WaitAsync(0))
+            if (!await _transitions.WaitAsync(0, CancellationToken.None))
                 await _transitions.WaitAsync(cancellationToken);
             try
             {
