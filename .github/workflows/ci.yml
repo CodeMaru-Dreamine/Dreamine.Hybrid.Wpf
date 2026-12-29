@@ -106,6 +106,35 @@ jobs:
             if (!$count -or [int]$count.passed -eq 0 -or $count.passed -ne $count.total) { throw 'Incomplete test run.' }
           }
 
+          # Measure the complete product DLL, including code outside the historical Sonar coverage scope.
+          $coverage = [xml](Get-Content -LiteralPath "$results/coverage.xml" -Raw)
+          $modules = @($coverage.results.modules.module | Where-Object name -CEQ "$env:PACKAGE_ID.dll")
+          if ($modules.Count -ne 1) { throw 'Expected one instrumented product assembly.' }
+          $module = $modules[0]
+          $full = [int]$module.lines_covered
+          $partial = [int]$module.lines_partially_covered
+          $missed = [int]$module.lines_not_covered
+          $total = $full + $partial + $missed
+          $documents = @($module.source_files.source_file)
+          if ($total -le 0 -or $documents.Count -eq 0) { throw 'Missing product coverage.' }
+          $lineStates = @{}
+          foreach ($range in $module.SelectNodes('.//range')) {
+            for ($line = [int]$range.start_line; $line -le [int]$range.end_line; $line++) {
+              $key = "$($range.source_id)/$line"
+              if (!$lineStates.ContainsKey($key) -or $range.covered -ne 'yes') {
+                $lineStates[$key] = $range.covered -ceq 'yes'
+              }
+            }
+          }
+          if (!$lineStates.Count) { throw 'Missing executable source lines.' }
+          $distinct = @($lineStates.Values | Where-Object { $_ }).Count
+          $summary = "$env:PACKAGE_ID product coverage | fully executed $full/$total | unique lines $distinct/$($lineStates.Count) | documents $($documents.Count) | partial lines do not count"
+          Write-Output $summary
+          if ($env:GITHUB_STEP_SUMMARY) { Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $summary }
+          if (100 * $full -lt 85 * $total -or 100 * $distinct -lt 85 * $lineStates.Count) {
+            throw 'Whole-product coverage must be at least 85% on both measures.'
+          }
+
       - name: Verify SonarCloud Quality Gate
         if: env.HAS_SONAR == 'true'
         working-directory: ${{ env.LIBRARY }}
