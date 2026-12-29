@@ -70,7 +70,8 @@ namespace Dreamine.Hybrid.Wpf.Hosting
         /// <para>Stores the web host value.</para>
         /// \endif
         /// </summary>
-        private IHost? _webHost;
+        private WebApplication? _webHost;
+        private readonly SemaphoreSlim _transitions = new(1, 1);
 
         /// <summary>
         /// \if KO
@@ -124,10 +125,10 @@ namespace Dreamine.Hybrid.Wpf.Hosting
 
         /// <summary>
         /// \if KO
-        /// <para>Kestrel, Razor 구성 요소, 공유 서비스 및 미들웨어를 구성하고 내부 웹 호스트를 시작합니다.</para>
+        /// <para>Kestrel, Razor 구성 요소, 공유 서비스 및 미들웨어를 구성하고 내부 웹 호스트를 시작합니다. 이미 시작한 서버는 재사용합니다.</para>
         /// \endif
         /// \if EN
-        /// <para>Configures Kestrel, Razor components, shared services, and middleware, then starts the internal web host.</para>
+        /// <para>Configures Kestrel, Razor components, shared services, and middleware, then starts the internal web host. Repeated starts reuse the running server.</para>
         /// \endif
         /// </summary>
         /// <param name="cancellationToken">
@@ -147,6 +148,20 @@ namespace Dreamine.Hybrid.Wpf.Hosting
         /// \endif
         /// </returns>
         public async Task StartAsync(CancellationToken cancellationToken)
+        {
+            await _transitions.WaitAsync(cancellationToken);
+            try
+            {
+                if (_webHost is null)
+                    await StartServerAsync(cancellationToken);
+            }
+            finally
+            {
+                _transitions.Release();
+            }
+        }
+
+        private async Task StartServerAsync(CancellationToken cancellationToken)
         {
             Assembly blazorAssembly = typeof(TRootComponent).Assembly;
 
@@ -198,6 +213,21 @@ namespace Dreamine.Hybrid.Wpf.Hosting
 
             WebApplication app = builder.Build();
 
+            try
+            {
+                ConfigurePipeline(app);
+                await app.StartAsync(cancellationToken);
+                _webHost = app;
+            }
+            catch (Exception failure)
+            {
+                await ReleaseAsync(app, failure);
+                throw;
+            }
+        }
+
+        private void ConfigurePipeline(WebApplication app)
+        {
             app.UseStaticFiles();
             app.Use(async (context, next) =>
             {
@@ -227,10 +257,6 @@ namespace Dreamine.Hybrid.Wpf.Hosting
 
             app.MapRazorComponents<TRootComponent>()
                .AddInteractiveServerRenderMode();
-
-            _webHost = app;
-
-            await app.StartAsync(cancellationToken);
         }
 
         /// <summary>
@@ -259,19 +285,50 @@ namespace Dreamine.Hybrid.Wpf.Hosting
         /// </returns>
         public async Task StopAsync(CancellationToken cancellationToken)
         {
-            if (_webHost is null)
-            {
-                return;
-            }
-
+            // With immediate ownership, even an expired shutdown token must reach disposal.
+            if (!await _transitions.WaitAsync(0))
+                await _transitions.WaitAsync(cancellationToken);
             try
             {
-                await _webHost.StopAsync(cancellationToken);
+                var app = _webHost;
+                _webHost = null;
+                if (app is not null)
+                    await StopServerAsync(app, cancellationToken);
             }
             finally
             {
-                _webHost.Dispose();
-                _webHost = null;
+                _transitions.Release();
+            }
+        }
+
+        private static async Task StopServerAsync(WebApplication app, CancellationToken cancellationToken)
+        {
+
+            Exception? failure = null;
+            try
+            {
+                await app.StopAsync(cancellationToken);
+            }
+            catch (Exception error)
+            {
+                failure = error;
+                throw;
+            }
+            finally
+            {
+                await ReleaseAsync(app, failure);
+            }
+        }
+
+        private static async ValueTask ReleaseAsync(WebApplication app, Exception? failure)
+        {
+            try
+            {
+                await app.DisposeAsync();
+            }
+            catch (Exception error) when (failure is not null)
+            {
+                failure.Data["Dreamine.Blazor.Dispose"] = error;
             }
         }
 

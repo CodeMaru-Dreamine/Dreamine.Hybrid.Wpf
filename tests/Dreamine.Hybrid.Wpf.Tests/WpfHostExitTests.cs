@@ -7,7 +7,8 @@ using Xunit;
 namespace Dreamine.Hybrid.Wpf.Tests;
 
 /// <summary>Tests ownership transfer and exception ordering at the WPF boundary.</summary>
-public sealed class WpfHostExitTests
+[Collection(nameof(HybridWindowsCollection))]
+public sealed class WpfHostExitTests(HybridDispatcher windows)
 {
     private static readonly string[] FailedStartCalls = { "start", "dispose" };
     private static readonly string[] FailedInjectionCalls = { "start", "inject", "stop", "dispose" };
@@ -41,49 +42,30 @@ public sealed class WpfHostExitTests
     [Fact]
     public async Task InjectionFailurePreservesAllThreeExceptions()
     {
-        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var thread = new Thread(() =>
+        await windows.RunAsync(() =>
         {
-            try
-            {
-                var host = new TestHost { DisposeFails = true };
-                try
-                {
-                    var error = Assert.Throws<InvalidOperationException>(() => host.RunDreamineWpfApp<FailedApp>());
-                    Assert.Same(host.Failure, error);
-                    Assert.Same(host.Stopping, error.Data["Dreamine.Wpf.Stop"]);
-                    Assert.Same(host.Disposal, error.Data["Dreamine.Wpf.Dispose"]);
-                    Assert.Equal(FailedInjectionCalls, host.Calls);
-                }
-                finally
-                {
-                    if (Application.Current is FailedApp app)
-                        app.Shutdown();
-                }
-
-                completion.SetResult();
-            }
-            catch (Exception error)
-            {
-                completion.SetException(error);
-            }
+            var host = windows.Host;
+            var error = Assert.IsType<InvalidOperationException>(windows.InjectionFailure);
+            Assert.Same(host.Failure, error);
+            Assert.Same(host.Stopping, error.Data["Dreamine.Wpf.Stop"]);
+            Assert.Same(host.Disposal, error.Data["Dreamine.Wpf.Dispose"]);
+            Assert.Equal(FailedInjectionCalls, host.Calls);
+            return Task.CompletedTask;
         });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        await completion.Task;
     }
 
-    private sealed class FailedApp : Application, IDreamineServiceProviderAware
+    internal sealed class FailedApp : Application, IDreamineServiceProviderAware
     {
         public void SetServiceProvider(IServiceProvider serviceProvider)
         {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var provider = (TestHost)serviceProvider;
             provider.Calls.Add("inject");
             throw provider.Failure;
         }
     }
 
-    private sealed class TestHost : IHost, IServiceProvider
+    internal sealed class TestHost : IHost, IServiceProvider
     {
         internal bool StartFails { get; init; }
         internal bool DisposeFails { get; init; }

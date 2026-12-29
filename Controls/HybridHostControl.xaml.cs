@@ -120,7 +120,6 @@ namespace Dreamine.Hybrid.Wpf.Controls
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
             if (_isInitialized) return;
-            _isInitialized = true;
 
             if (RootComponentType == null) throw new InvalidOperationException("RootComponentType must be set.");
             if (Services == null) throw new InvalidOperationException("Services must be set.");
@@ -134,6 +133,7 @@ namespace Dreamine.Hybrid.Wpf.Controls
                 Selector = RootSelector,
                 ComponentType = RootComponentType
             });
+            _isInitialized = true;
         }
     }
 }
