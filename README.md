@@ -4,7 +4,7 @@ Dreamine.Hybrid.Wpf - WPF + BlazorWebView(WebView2) hybrid hosting infrastructur
 \details This README documents architecture, installation, and quick-start usage.
 \author Dreamine
 \date 2026-02-23
-\version 1.0.0
+\version 1.0.4
 -->
 
 # Dreamine.Hybrid.Wpf
@@ -18,16 +18,55 @@ Dreamine.Hybrid.Wpf - WPF + BlazorWebView(WebView2) hybrid hosting infrastructur
 [![WPF](https://img.shields.io/badge/WPF-Windows-0078D4)](https://learn.microsoft.com/dotnet/desktop/wpf/)
 [![NuGet](https://img.shields.io/nuget/v/Dreamine.Hybrid.Wpf.svg)](https://www.nuget.org/packages/Dreamine.Hybrid.Wpf)
 [![Downloads](https://img.shields.io/nuget/dt/Dreamine.Hybrid.Wpf.svg)](https://www.nuget.org/packages/Dreamine.Hybrid.Wpf)
-[![Docs](https://img.shields.io/badge/Docs-dreamine.kr-2596BE)](https://dreamine.kr)
-[![Guide](https://img.shields.io/badge/Guide-dreamine.kr-2596BE)](https://dreamine.kr)
-[![Playground](https://img.shields.io/badge/Playground-dreamine.kr-6F42C1)](https://dreamine.kr)
-[![Book](https://img.shields.io/badge/Book-Practical_MVVM_Architecture-black)](https://dreamine.kr)
+[![Docs](https://img.shields.io/badge/Docs-dreamine.kr-2596BE)](https://dreamine.kr/libraries?lang=en)
+[![Guide](https://img.shields.io/badge/Guide-dreamine.kr-2596BE)](https://dreamine.kr/guide?lang=en)
+[![Playground](https://img.shields.io/badge/Playground-dreamine.kr-6F42C1)](https://dreamine.kr/playground?lang=en)
+[![Book](https://img.shields.io/badge/Book-MVVM%20Architecture-black)](https://bookk.co.kr/bookStore/69c0f1b41461ec1ae849a0f6)
 
 A **production-minded hybrid hosting layer** that embeds **Blazor UI** inside a **WPF** application via **BlazorWebView (WebView2)**, designed for the Dreamine architecture.
 
 [➡️ 한국어 문서 보기](README_ko.md)
 
 ---
+
+## Install 1.0.4 and try it
+
+This branch targets net8.0-windows7.0. Enable WPF in a Windows desktop application. This package requires Windows.
+
+Check that your configured source contains the version below. Before publication, use a local feed containing the build. The NuGet badge links to the published versions.
+
+```sh
+dotnet add package Dreamine.Hybrid.Wpf --version 1.0.4
+```
+
+### Example
+
+```csharp
+using Dreamine.Hybrid.Wpf.Hosting;
+using Microsoft.Extensions.Hosting;
+using System.Windows;
+
+internal static class Startup
+{
+    internal static void Run(IHost host) =>
+        DreamineWpfHostExtensions.RunDreamineWpfApp<Application>(host);
+}
+```
+
+```mermaid
+flowchart LR
+    Desktop --> WpfHost --> Hybrid
+```
+
+### Upgrade and release notes
+
+Startup failures preserve the original exception and cleanup failures. The desktop host manages its application-level resources. Keep startup and UI activation on the WPF dispatcher.
+
+No public member was removed. Check the following when migrating.
+
+### Troubleshooting
+
+Check the inner exceptions and WebView2 environment if host startup fails. Use a Windows project with UseWPF enabled. Invoke this method once from the composition root.
 
 ## Screenshots
 
@@ -66,7 +105,7 @@ If you want to:
 
 ## Requirements
 
-- **.NET**: `net8.0-windows`
+- **.NET**: `net8.0-windows7.0`
 - **WPF**: enabled (`<UseWPF>true</UseWPF>`)
 - **Packages**:
   - `Microsoft.AspNetCore.Components.WebView.Wpf` 8.x

@@ -7,7 +7,14 @@
 		<Nullable>enable</Nullable>
 
 		<PackageId>Dreamine.Hybrid.Wpf</PackageId>
-		<Version>1.0.3</Version>
+		<Version>1.0.4</Version>
+		<AssemblyVersion>1.0.3.0</AssemblyVersion>
+		<FileVersion>1.0.4.0</FileVersion>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<PublishRepositoryUrl>true</PublishRepositoryUrl>
+		<Deterministic>true</Deterministic>
+		<IncludeSymbols>true</IncludeSymbols>
+		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 		<Authors>Dreamine Core Team</Authors>
 		<Company>Dreamine</Company>
 		<Description>WPF host integration layer for Dreamine Hybrid, including WebView-based embedding and desktop bootstrap support.</Description>
@@ -38,6 +45,7 @@
 
 	<ItemGroup>
 		<None Include="README.md" Pack="true" PackagePath="\" />
+		<None Include="README_ko.md" Pack="true" PackagePath="\" />
 		<None Include="icon.png" Pack="true" PackagePath="\" />
 	</ItemGroup>
 
