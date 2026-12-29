@@ -450,7 +450,7 @@ public sealed class HybridStartupTests(HybridDispatcher windows)
             var result = await Record.ExceptionAsync(() => host.StopAsync(expired).WaitAsync(time.Token));
             Assert.Equal(1, probe.Disposals);
             if (result is not null)
-                Assert.IsAssignableFrom<OperationCanceledException>(result.GetBaseException());
+                Assert.IsType<OperationCanceledException>(result.GetBaseException(), exactMatch: false);
         }
         finally
         {
